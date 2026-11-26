@@ -7,7 +7,8 @@ const STORAGE_KEYS = {
   HOURS_CONFIG: 'ojt_hours_config',
   MANUAL_HOURS: 'ojt_manual_hours',
   EXCLUDED_DATES: 'ojt_excluded_dates', // dates where user took off/holiday
-  STATUS_LIST: 'ojt_custom_statuses'
+  STATUS_LIST: 'ojt_custom_statuses',
+  ATTENDANCES: 'ojt_attendances'
 };
 
 export const DEFAULT_STATUSES = [

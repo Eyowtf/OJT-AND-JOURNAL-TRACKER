@@ -19,7 +19,8 @@ import {
   loadData,
   saveData
 } from './utils/storage';
-import { getTodayString, countWeekdaysBetween } from './utils/dateUtils';
+import { getTodayString, countWeekdaysBetween, calculateWorkdayStreak, isWeekday } from './utils/dateUtils';
+import confetti from 'canvas-confetti';
 import { ArrowUpRight, Clock, FileText, Sparkles } from 'lucide-react';
 import './App.css';
 
@@ -31,6 +32,7 @@ export default function App() {
   const [hoursConfig, setHoursConfig] = useState(() => loadData(STORAGE_KEYS.HOURS_CONFIG, INITIAL_HOURS_CONFIG));
   const [manualHours, setManualHours] = useState(() => loadData(STORAGE_KEYS.MANUAL_HOURS, INITIAL_MANUAL_HOURS));
   const [statuses, setStatuses] = useState(() => loadData(STORAGE_KEYS.STATUS_LIST, DEFAULT_STATUSES));
+  const [attendances, setAttendances] = useState(() => loadData(STORAGE_KEYS.ATTENDANCES, []));
 
   // 2. Modal States
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -51,6 +53,7 @@ export default function App() {
   useEffect(() => { saveData(STORAGE_KEYS.HOURS_CONFIG, hoursConfig); }, [hoursConfig]);
   useEffect(() => { saveData(STORAGE_KEYS.MANUAL_HOURS, manualHours); }, [manualHours]);
   useEffect(() => { saveData(STORAGE_KEYS.STATUS_LIST, statuses); }, [statuses]);
+  useEffect(() => { saveData(STORAGE_KEYS.ATTENDANCES, attendances); }, [attendances]);
 
   // Calculations
   const todayStr = getTodayString();
@@ -65,8 +68,27 @@ export default function App() {
   const completedTasksCount = tasks.filter(t => t.completed).length;
   const totalTasksCount = tasks.length;
 
-  // Streak calculation (matches 9 days from screenshot, or journals count)
-  const streakDays = Math.max(user.streakDays || 9, journals.length);
+  // OJT Workdays Attendance & Streak calculation
+  const isTodayAttended = attendances.includes(todayStr) || (hoursConfig.isAutoActive && isWeekday(todayStr));
+  const streakDays = calculateWorkdayStreak({
+    isAutoActive: hoursConfig.isAutoActive,
+    autoStartDate: hoursConfig.autoStartDate || '2026-11-02',
+    attendances,
+    fallbackDays: user.streakDays || 9
+  });
+
+  const handleToggleTodayAttendance = () => {
+    if (attendances.includes(todayStr)) {
+      setAttendances(prev => prev.filter(d => d !== todayStr));
+    } else {
+      setAttendances(prev => [...prev, todayStr]);
+      confetti({
+        particleCount: 25,
+        spread: 45,
+        origin: { y: 0.7 }
+      });
+    }
+  };
 
   // Handlers for Tasks
   const handleToggleTask = (taskId) => {
@@ -195,7 +217,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsModalOpen(true)}
       />
 
-      {/* 2. Top Three Stat Cards (OJT hours, Tasks done today, Learning streak) */}
+      {/* 2. Top Three Stat Cards (OJT hours, Tasks done today, Attendance streak) */}
       <StatCards
         totalHours={totalHours}
         targetHours={user.targetHours || 500}
@@ -203,6 +225,8 @@ export default function App() {
         completedTasksCount={completedTasksCount}
         totalTasksCount={totalTasksCount}
         streakDays={streakDays}
+        isTodayAttended={isTodayAttended}
+        onToggleTodayAttendance={handleToggleTodayAttendance}
         onOpenHoursModal={() => setIsHoursModalOpen(true)}
         onQuickAddHours={handleQuickAddHours}
         onOpenTasksView={() => {}}

@@ -9,6 +9,8 @@ export default function StatCards({
   completedTasksCount, 
   totalTasksCount, 
   streakDays,
+  isTodayAttended,
+  onToggleTodayAttendance,
   onOpenHoursModal,
   onQuickAddHours,
   onOpenTasksView,
@@ -140,16 +142,21 @@ export default function StatCards({
         </div>
       </div>
 
-      {/* Card 3: Learning streak */}
+      {/* Card 3: OJT Workdays Attendance Streak */}
       <div 
         className="stat-card stat-card-clickable"
-        onClick={onOpenJournalsView}
-        title="View Daily Journal entries"
+        onClick={onOpenHoursModal}
+        title="View OJT workdays attendance streak & history"
       >
         <div>
           <div className="stat-label-row">
-            <span className="stat-label">Learning streak</span>
-            <Flame size={18} color="#f97316" />
+            <span className="stat-label">Attendance streak</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span className={`stat-badge ${isTodayAttended ? 'stat-badge-active' : 'stat-badge-paused'}`}>
+                {isTodayAttended ? 'Attended' : 'Pending'}
+              </span>
+              <Flame size={18} color="#f97316" />
+            </div>
           </div>
 
           <div className="stat-value">
@@ -167,13 +174,25 @@ export default function StatCards({
           </div>
 
           <div className="stat-subvalue">
-            <span>🔥 On a roll! Daily journal logged</span>
+            <span>🔥 Consecutive OJT workdays attended</span>
           </div>
         </div>
 
-        <div className="quick-log-row">
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Consistent weekday logs build habits
+        <div className="quick-log-row" onClick={(e) => e.stopPropagation()}>
+          <button 
+            type="button"
+            className="btn-mini-log"
+            onClick={onToggleTodayAttendance}
+            style={{
+              background: isTodayAttended ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.08)',
+              color: isTodayAttended ? '#4ade80' : '#ffffff',
+              borderColor: isTodayAttended ? 'rgba(34, 197, 94, 0.3)' : 'rgba(255, 255, 255, 0.15)'
+            }}
+          >
+            {isTodayAttended ? '✓ Attended Today' : '+ Check-in Today'}
+          </button>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: 'auto' }}>
+            Workdays count
           </span>
         </div>
       </div>

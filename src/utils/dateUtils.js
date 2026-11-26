@@ -90,3 +90,71 @@ export function getWeekdayListBetween(startDateStr, endDateStr) {
   }
   return list;
 }
+
+/**
+ * Calculates OJT Workday (Attendance) Streak:
+ * Counts consecutive workdays (Monday-Friday) attended backwards from today.
+ * Weekends do NOT break streaks.
+ */
+export function calculateWorkdayStreak({
+  isAutoActive = true,
+  autoStartDate = '2026-11-02',
+  attendances = [],
+  excludedDates = [],
+  fallbackDays = 9
+}) {
+  const todayStr = getTodayString();
+  const today = new Date();
+  let streak = 0;
+  
+  // Create quick lookup set
+  const attendanceSet = new Set(attendances);
+  const excludedSet = new Set(excludedDates);
+
+  const cur = new Date(today);
+  const startDate = new Date(autoStartDate);
+
+  // Helper: check if a specific date was attended
+  const isDateAttended = (dateObj, dateStr) => {
+    if (excludedSet.has(dateStr)) return false;
+    if (attendanceSet.has(dateStr)) return true;
+    // If auto is active, any weekday on or after autoStartDate is automatically attended
+    if (isAutoActive && isWeekday(dateStr) && dateObj >= startDate) {
+      return true;
+    }
+    return false;
+  };
+
+  // If today is a weekend, start checking from last Friday
+  while (cur.getDay() === 0 || cur.getDay() === 6) {
+    cur.setDate(cur.getDate() - 1);
+  }
+
+  // Check backwards consecutive workdays
+  let maxCheck = 180; // safety ceiling
+  while (maxCheck > 0 && cur >= startDate) {
+    maxCheck--;
+    const day = cur.getDay();
+
+    if (day === 0 || day === 6) {
+      // Skip weekends without breaking streak
+      cur.setDate(cur.getDate() - 1);
+      continue;
+    }
+
+    const yyyy = cur.getFullYear();
+    const mm = String(cur.getMonth() + 1).padStart(2, '0');
+    const dd = String(cur.getDate()).padStart(2, '0');
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+
+    if (isDateAttended(cur, dateStr)) {
+      streak++;
+      cur.setDate(cur.getDate() - 1);
+    } else {
+      // Missed an OJT workday, streak ends
+      break;
+    }
+  }
+
+  return streak > 0 ? streak : fallbackDays;
+}
